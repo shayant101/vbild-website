@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { AtlasFooter, AtlasNav } from '@/components/atlas/AtlasChrome'
 import Planner from '@/components/atlas/Planner'
@@ -9,10 +10,10 @@ export const metadata: Metadata = {
 
 export default function PlanPage() {
   return (
-    <div className="atlas">
+    <>
       <AtlasNav />
-      <main className="at-wrap at-plan-main"><Planner /></main>
+      <main className="az-plan"><div className="az-plan-glow" /><div className="container"><Suspense fallback={null}><Planner /></Suspense></div></main>
       <AtlasFooter />
-    </div>
+    </>
   )
 }

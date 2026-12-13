@@ -13,10 +13,9 @@ const ITEMS = [
   { icon: '🌐', label: 'Custom Domains' },
 ]
 
-// Duplicate for seamless loop
-const ALL = [...ITEMS, ...ITEMS]
-
-export default function MarqueeBar() {
+export default function MarqueeBar({ items = ITEMS }: { items?: { icon: string; label: string }[] }) {
+  // Duplicate for seamless loop
+  const ALL = [...items, ...items]
   return (
     <div className="marquee-wrap" aria-hidden="true">
       <div className="marquee-track">

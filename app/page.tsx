@@ -1,22 +1,48 @@
 import Link from 'next/link'
 import { AtlasFooter, AtlasNav } from '@/components/atlas/AtlasChrome'
+import AtlasHero from '@/components/atlas/AtlasHero'
+import PlanTheater from '@/components/atlas/PlanTheater'
+import PosExplorer from '@/components/atlas/PosExplorer'
+import AfterBrief from '@/components/atlas/AfterBrief'
 import EarlyAccess from '@/components/atlas/EarlyAccess'
+import MarqueeBar from '@/components/MarqueeBar'
+import FadeIn from '@/components/FadeIn'
+import TiltCard from '@/components/TiltCard'
+
+const MARQUEE = [
+  { icon: '🧮', label: 'Break-even model' }, { icon: '🏛️', label: 'LLC & EIN' }, { icon: '🧾', label: 'Sales tax permit' },
+  { icon: '📍', label: 'Zoning check' }, { icon: '✍️', label: 'Lease terms' }, { icon: '🩺', label: 'Health plan review' },
+  { icon: '🔥', label: 'Fire inspection' }, { icon: '🍷', label: 'Alcohol license' }, { icon: '📋', label: 'Menu costing' },
+  { icon: '💳', label: 'POS & payments' }, { icon: '🧑‍🍳', label: 'Hiring & training' }, { icon: '🚪', label: 'Day one' },
+]
+
+const ACTS = [
+  { img: '/categories/pros.jpg', alt: 'Contractor checking a phone outside a build site at dawn', acc: '#f59e0b', name: 'Before you sign', line: 'Protect the money', who: 'The lease and the build-out are where first-time owners lose the most. We check the space and the numbers before you commit.', tags: ['Break-even', 'Zoning', 'Hood & grease trap', 'Lease terms', 'Budget + contingency'] },
+  { img: '/categories/places.jpg', alt: 'Bartender beside a point-of-sale tablet in a dim restaurant', acc: '#818cf8', name: 'Before you open', line: 'Set it up once, correctly', who: 'Entity, taxes, permits, menu and systems, in the order that respects every lead time — with only the software your concept needs.', tags: ['LLC & EIN', 'Sales tax', 'Health & fire', 'Menu costing', 'POS profile'] },
+  { img: '/categories/venues.jpg', alt: 'Guests lining up at a host stand on opening night', acc: '#22d3ee', name: 'After day one', line: 'Keep it healthy', who: 'Your pre-opening plan becomes the baseline. We watch prime cost, reviews and sales against it and tell you what needs attention.', tags: ['Prime cost', 'Reviews', 'Item sales', 'Weekly brief', 'AI team (later)'] },
+]
+
+const STATS = [
+  { num: '$63,598', head: 'Average over budget', body: 'What owners overspent to open, in a 2025 survey of 246 US restaurateurs. Most of it is decided before the first guest.', src: 'Lightspeed, 2025 ↗', url: 'https://www.lightspeedhq.com/blog/navigating-restaurant-cost-control/' },
+  { num: '$375,500', head: 'Median cost to open', body: 'From a survey of 350+ independent owners — and build-out costs have risen since. There is very little room for a wrong call.', src: 'RestaurantOwner.com via Toast ↗', url: 'https://pos.toasttab.com/blog/on-the-line/how-much-does-it-cost-to-open-a-restaurant' },
+  { num: '~17%', head: 'Close in year one', body: 'Share of new single-location restaurants that close in their first year, from BLS establishment data for the western US.', src: 'Luo & Stark, BLS data ↗', url: 'https://arxiv.org/pdf/1410.8603' },
+]
 
 const MAP = [
-  { n: '01', t: 'Numbers & concept', d: 'A break-even model and a budget with a real contingency — before anyone asks you to sign.' },
-  { n: '02', t: 'Entity, banking & tax', d: 'LLC, EIN, bank account, sales-tax permit, payroll registration and insurance, in the right order.' },
-  { n: '03', t: 'Location & lease', d: 'Zoning, hood, grease trap and power checks, plus the lease terms that protect you during build-out.' },
-  { n: '04', t: 'Permits & licenses', d: 'Health plan review, building, fire, signage and alcohol — sequenced around the longest lead times.' },
-  { n: '05', t: 'Menu & costing', d: 'Recipe costing, a short opening menu and supplier quotes, so prices work on day one.' },
-  { n: '06', t: 'POS, payments & software', d: 'A needs-based system profile so you buy what your concept uses — and skip what it doesn’t.' },
-  { n: '07', t: 'Equipment & vendors', d: 'An equipment list driven by your menu, with lease-or-buy math and delivery timing.' },
+  { n: '01', t: 'Numbers & concept', d: 'A break-even model and a budget with real contingency, before anyone asks you to sign.' },
+  { n: '02', t: 'Entity, banking & tax', d: 'LLC, EIN, bank account, sales-tax permit, payroll registration and insurance, in order.' },
+  { n: '03', t: 'Location & lease', d: 'Zoning, hood, grease trap and power checks, and the lease terms that protect you.' },
+  { n: '04', t: 'Permits & licenses', d: 'Health plan review, building, fire, signage and alcohol, sequenced by lead time.' },
+  { n: '05', t: 'Menu & costing', d: 'Recipe costing, a short opening menu and supplier quotes so prices work on day one.' },
+  { n: '06', t: 'POS, payments & software', d: 'A needs-based profile so you buy what your concept uses and skip what it doesn’t.' },
+  { n: '07', t: 'Equipment & vendors', d: 'An equipment list driven by the menu, with lease-or-buy math and delivery timing.' },
   { n: '08', t: 'Hiring & training', d: 'Key hires, new-hire paperwork and practice services on your real system.' },
-  { n: '09', t: 'Day one — and after', d: 'Soft open, Google profile, reviews, and a weekly prime-cost check once you’re open.' },
+  { n: '09', t: 'Day one — and after', d: 'Soft open, Google profile, reviews and a weekly prime-cost check once you’re open.' },
 ]
 
 const FAQ = [
-  { q: 'Who is Vbild for?', a: 'Independent owners opening their first or second restaurant, café, bar, food truck or delivery kitchen in the US — especially anyone without a consultant or a group behind them.' },
-  { q: 'Do you sell a POS or take referral fees?', a: 'No. The whole point is an honest recommendation: we write down what your concept needs, then compare vendors against it. If that ever changes, we’ll say so on the plan.' },
+  { q: 'Who is Vbild for?', a: 'Independent owners opening their first or second restaurant, café, bar, food truck or delivery kitchen in the US — especially anyone without a consultant or a restaurant group behind them.' },
+  { q: 'Do you sell a POS or take referral fees?', a: 'No. We write down what your concept needs first, then compare vendors against it. If that ever changes, it will be disclosed on the plan itself.' },
   { q: 'Is this legal or tax advice?', a: 'No. We organize what needs to happen and when, and point you to the official agency for each step. For entity structure and taxes, use an accountant — we’ll tell you which questions to ask.' },
   { q: 'What happens after I open?', a: 'Everything you set up before day one becomes the baseline. After opening we track prime cost, reviews and sales against it, and help you act on what changes.' },
   { q: 'What does it cost?', a: 'The opening plan is free. We’re onboarding a small group of owners by hand right now — join early access and we’ll walk through your plan with you.' },
@@ -24,146 +50,196 @@ const FAQ = [
 
 export default function Home() {
   return (
-    <div className="atlas">
+    <>
       <AtlasNav />
       <main>
-        {/* Hero */}
-        <div className="at-hero">
-          <div className="at-wrap at-hero-in">
-            <span className="at-eyebrow">Stripe Atlas for restaurants</span>
-            <h1>Open your restaurant right <em>the first time.</em></h1>
-            <p className="at-lede">Everything between “I’m opening a restaurant” and day one — entity and tax setup, permits, menu costing and the right POS — in one guided plan. So your money goes into the restaurant, not into wrong decisions.</p>
-            <div className="at-cta-row">
-              <Link href="/plan" className="at-btn at-btn-lg">Build my opening plan →</Link>
-              <a href="#how" className="at-link">How it works</a>
-            </div>
-            <p className="at-micro">Free · about 2 minutes · no account needed</p>
-          </div>
-          <div className="at-wrap">
-            <div className="at-preview" aria-hidden>
-              <div className="at-preview-head"><span>Your opening plan · fast casual in CA</span><span className="at-pill">39 steps · 6 on the critical path</span></div>
-              <div className="at-preview-grid">
-                {[
-                  ['Now', 'Break-even model', 'critical'],
-                  ['Now', 'EIN from the IRS — same day', ''],
-                  ['Now', 'CDTFA seller’s permit', ''],
-                  ['Month 1', 'Zoning + hood + grease trap check', 'critical'],
-                  ['Month 2', 'Health department plan review', 'critical'],
-                  ['Week −8', 'POS: counter + KDS + online ordering', ''],
-                ].map(([w, t, c]) => (
-                  <div key={t} className={`at-preview-row ${c}`}><span>{w}</span><b>{t}</b>{c && <i>critical</i>}</div>
-                ))}
+        <AtlasHero />
+        <MarqueeBar items={MARQUEE} />
+
+        {/* Live plan */}
+        <section id="demo" className="demo-section">
+          <div className="container">
+            <FadeIn>
+              <div className="text-center">
+                <span className="section-label">Live plan</span>
+                <h2 className="section-title">Don&apos;t read about it.<br /><span className="grad-text">Watch it plan an opening.</span></h2>
+                <p className="section-sub">Four real scenarios, on a loop: a fast-casual counter in California, a food truck in Texas, a full-service room in New York, a café in Florida. Every line on screen comes from the plan engine.</p>
               </div>
-            </div>
+            </FadeIn>
+            <FadeIn delay={120}>
+              <PlanTheater inline loop />
+              <div className="demo-section-foot">
+                <Link href="/plan">Build the plan for your restaurant →</Link>
+                <span>Six questions. No sign-up. Lead times are typical ranges and vary by city.</span>
+              </div>
+            </FadeIn>
           </div>
-        </div>
+        </section>
 
-        {/* Problem */}
-        <div className="at-band">
-          <div className="at-wrap">
-            <h2 className="at-h2">The expensive part of opening happens before you open.</h2>
-            <p className="at-sub">Most first-time owners figure out permits, taxes and software one sales call at a time. The mistakes are made early and paid for all year.</p>
-            <div className="at-stats">
-              <div className="at-stat"><b>$63,598</b><span>average amount owners went over budget to open, in a 2025 survey of 246 US restaurateurs</span><a href="https://www.lightspeedhq.com/blog/navigating-restaurant-cost-control/" target="_blank" rel="noreferrer">Lightspeed, 2025</a></div>
-              <div className="at-stat"><b>$375,500</b><span>median cost to open, from a survey of 350+ independent owners — and build-out costs have risen since</span><a href="https://pos.toasttab.com/blog/on-the-line/how-much-does-it-cost-to-open-a-restaurant" target="_blank" rel="noreferrer">RestaurantOwner.com via Toast</a></div>
-              <div className="at-stat"><b>~17%</b><span>of new single-location restaurants close in their first year, per BLS establishment data for the western US</span><a href="https://arxiv.org/pdf/1410.8603" target="_blank" rel="noreferrer">Luo & Stark</a></div>
+        {/* Three acts */}
+        <section id="acts" className="cats">
+          <div className="container">
+            <FadeIn>
+              <div className="text-center">
+                <span className="section-label">One plan, three moments</span>
+                <h2 className="section-title">Opening a restaurant is three decisions.<br /><span className="grad-text">We stand next to you at each.</span></h2>
+                <p className="section-sub">Sign the right lease. Set it up correctly. Keep it healthy once the doors open.</p>
+              </div>
+            </FadeIn>
+            <div className="cats-grid">
+              {ACTS.map((c, i) => (
+                <FadeIn key={c.name} delay={i * 90}>
+                  <Link href="/plan" className="cat-card" style={{ ['--acc' as string]: c.acc }}>
+                    <div className="cat-img" style={{ backgroundImage: `url(${c.img})` }} role="img" aria-label={c.alt} />
+                    <div className="cat-body">
+                      <div className="cat-head"><h3>{c.name}</h3><span>{c.line}</span></div>
+                      <p>{c.who}</p>
+                      <ul>{c.tags.map((s) => <li key={s}>{s}</li>)}</ul>
+                      <span className="cat-link">See it in your plan →</span>
+                    </div>
+                  </Link>
+                </FadeIn>
+              ))}
             </div>
-            <blockquote className="at-quote">“I’ve watched owners sign up for the wrong POS, the wrong processor and the wrong lease before they ever served a customer — because nobody unbiased was in the room.”<cite>Shayan Toor, founder</cite></blockquote>
           </div>
-        </div>
+        </section>
 
-        {/* How */}
-        <div className="at-section" id="how">
-          <div className="at-wrap">
-            <span className="at-eyebrow">How it works</span>
-            <h2 className="at-h2">One plan, built around your restaurant.</h2>
-            <div className="at-how">
-              <div className="at-how-card"><span>1</span><h3>Tell us what you’re opening</h3><p>Concept, state, timeline, alcohol, how you’ll sell. Two minutes.</p></div>
-              <div className="at-how-card"><span>2</span><h3>Get your sequenced plan</h3><p>Every step from today to day one, ordered by lead time, with the critical path flagged and the right agency for each filing.</p></div>
-              <div className="at-how-card"><span>3</span><h3>Buy only what you need</h3><p>A needs-based profile for your POS and software, and the contract traps to avoid, before any vendor pitches you.</p></div>
-              <div className="at-how-card"><span>4</span><h3>Keep going after day one</h3><p>Your setup becomes the baseline we track prime cost, reviews and sales against once you’re open.</p></div>
+        {/* Why */}
+        <section id="why-now" className="whynow">
+          <div className="container">
+            <FadeIn>
+              <div className="text-center">
+                <span className="section-label">Why it matters</span>
+                <h2 className="section-title">The expensive part of opening<br /><span className="grad-text">happens before you open.</span></h2>
+              </div>
+            </FadeIn>
+            <div className="whynow-grid">
+              {STATS.map((s, i) => (
+                <FadeIn key={s.head} delay={i * 90}>
+                  <div className="whynow-card">
+                    <div className="whynow-num">{s.num}</div>
+                    <h3>{s.head}</h3>
+                    <p>{s.body}</p>
+                    <a className="whynow-src" href={s.url} target="_blank" rel="noreferrer">{s.src}</a>
+                  </div>
+                </FadeIn>
+              ))}
             </div>
+            <FadeIn delay={200}>
+              <blockquote className="whynow-quote">
+                <p>&ldquo;I&apos;ve watched owners sign up for the wrong POS, the wrong processor and the wrong lease before they ever served a customer — because nobody unbiased was in the room.&rdquo;</p>
+                <div className="whynow-quote-by">— Shayan Toor, founder</div>
+              </blockquote>
+            </FadeIn>
           </div>
-        </div>
+        </section>
 
         {/* Map */}
-        <div className="at-section alt" id="map">
-          <div className="at-wrap">
-            <span className="at-eyebrow">What we cover</span>
-            <h2 className="at-h2">Every step after you decide to open.</h2>
-            <p className="at-sub">Mapped once, in the right order, for your concept and your state.</p>
-            <div className="at-map">
-              {MAP.map((m) => <div key={m.n} className="at-map-item"><span>{m.n}</span><h3>{m.t}</h3><p>{m.d}</p></div>)}
+        <section id="map">
+          <div className="container">
+            <FadeIn>
+              <div className="text-center">
+                <span className="section-label">The map</span>
+                <h2 className="section-title">Every step after you decide to open.<br /><span className="grad-text">In the right order.</span></h2>
+                <p className="section-sub">Mapped once for your concept and your state, with the critical path flagged.</p>
+              </div>
+            </FadeIn>
+            <div className="az-map">
+              {MAP.map((m, i) => (
+                <FadeIn key={m.n} delay={(i % 3) * 90}>
+                  <TiltCard className="step-card az-map-card"><span className="step-num">{m.n}</span><h3>{m.t}</h3><p>{m.d}</p></TiltCard>
+                </FadeIn>
+              ))}
             </div>
           </div>
-        </div>
+        </section>
 
         {/* POS */}
-        <div className="at-section" id="pos">
-          <div className="at-wrap at-split">
-            <div>
-              <span className="at-eyebrow">Choosing a POS</span>
-              <h2 className="at-h2">The system you need, not the one with the best sales rep.</h2>
-              <p className="at-sub">A food truck, a full-service dining room and a delivery-only kitchen need very different systems. We start from how you’ll actually operate, then compare vendors against that — with the total monthly cost, not the teaser rate.</p>
-              <Link href="/plan" className="at-btn">See my POS profile →</Link>
-            </div>
-            <div className="at-pos-card">
-              <div className="at-pos-head">POS profile · food truck</div>
-              <div className="at-pos-col"><h4>Must have</h4><ul><li>Works offline and syncs later</li><li>Compact hardware with LTE</li><li>Low fixed monthly cost</li></ul></div>
-              <div className="at-pos-col skip"><h4>Don’t pay for</h4><ul><li>Table management</li><li>Multi-terminal setups</li></ul></div>
-              <div className="at-pos-col warn"><h4>Watch out for</h4><ul><li>Multi-year contracts and termination fees</li><li>Hardware you can’t take with you</li></ul></div>
-            </div>
+        <section id="pos" className="az-alt">
+          <div className="container">
+            <FadeIn>
+              <div className="text-center">
+                <span className="section-label">Choosing a POS</span>
+                <h2 className="section-title">The system you need,<br /><span className="grad-text">not the one with the best sales rep.</span></h2>
+                <p className="section-sub">Pick a concept and watch the profile change. We start from how you&apos;ll operate, then compare vendors against it on total monthly cost.</p>
+              </div>
+            </FadeIn>
+            <FadeIn delay={120}><PosExplorer /></FadeIn>
           </div>
-        </div>
+        </section>
 
-        {/* After day one */}
-        <div className="at-section alt">
-          <div className="at-wrap at-after">
-            <div>
-              <span className="at-eyebrow">After day one</span>
-              <h2 className="at-h2">The plan doesn’t stop when the doors open.</h2>
-              <p className="at-sub">The decisions you made before opening — menu costs, labor plan, systems — become the baseline. Once you’re open, Vbild watches the numbers against it and tells you what needs attention this week.</p>
-            </div>
-            <ul className="at-checks">
-              <li><b>Weekly prime cost</b> — food plus labor against your plan</li>
-              <li><b>Reviews and reputation</b> — what guests are saying, and what to fix</li>
-              <li><b>Sales by item and daypart</b> — what to keep, cut or reprice</li>
-              <li><b>Later: an AI team</b> — marketing, bookkeeping and guest messages handled for you</li>
-            </ul>
+        {/* After */}
+        <section id="after">
+          <div className="container az-after">
+            <FadeIn direction="right">
+              <span className="section-label">After day one</span>
+              <h2 className="section-title">The plan doesn&apos;t stop<br /><span className="grad-text">when the doors open.</span></h2>
+              <p className="section-sub">The decisions you made before opening — menu costs, labor plan, systems — become the baseline. Once you&apos;re open, Vbild watches the numbers against it and tells you what needs attention this week.</p>
+              <ul className="az-checks">
+                <li><b>Weekly prime cost</b> — food plus labor against your plan</li>
+                <li><b>Reviews and reputation</b> — what guests say, and what to fix</li>
+                <li><b>Sales by item and daypart</b> — keep, cut or reprice</li>
+                <li><b>Later: an AI team</b> — marketing, books and guest messages handled</li>
+              </ul>
+            </FadeIn>
+            <FadeIn direction="left" delay={120}><AfterBrief /></FadeIn>
           </div>
-        </div>
+        </section>
 
         {/* Founder */}
-        <div className="at-section">
-          <div className="at-wrap at-founder">
-            <div className="at-avatar" aria-hidden>ST</div>
-            <div>
-              <span className="at-eyebrow">Why we’re building this</span>
-              <p className="at-founder-text">I’ve spent years building and shipping restaurant technology and payments products, and running software for local businesses in production. The pattern is always the same: the most expensive mistakes happen before opening, when owners are buying from whoever calls first. Vbild is the unbiased guide I wish every new owner had.</p>
-              <p className="at-founder-name">Shayan Toor · Founder, Vbild</p>
+        <section id="founder" className="founder">
+          <div className="container">
+            <div className="founder-inner">
+              <FadeIn>
+                <div className="founder-card">
+                  <div className="founder-avatar">ST</div>
+                  <div><h3>Shayan Toor</h3><p className="founder-role">Founder &amp; CEO, Vbild</p></div>
+                </div>
+              </FadeIn>
+              <FadeIn delay={100}>
+                <div className="founder-text">
+                  <span className="section-label">Built by an operator</span>
+                  <h2 className="section-title">Vbild comes from inside restaurant tech.</h2>
+                  <p>Shayan has spent years building and shipping restaurant technology and payments products, and running software for local businesses in production. The pattern is always the same: the most expensive mistakes happen before opening, when owners buy from whoever calls first. Vbild is the unbiased guide he wishes every new owner had.</p>
+                  <ul className="founder-facts">
+                    <li>Delaware C-corp, incorporated Sept 2025</li>
+                    <li>Member of Anthropic&apos;s Claude for Startups</li>
+                    <li>Production software live at restaurants and venues</li>
+                    <li>Las Vegas · Southern California</li>
+                  </ul>
+                  <div className="founder-links">
+                    <a href="https://www.linkedin.com/in/ssttoor" target="_blank" rel="noreferrer">LinkedIn ↗</a>
+                    <Link href="/plan">Build a plan →</Link>
+                  </div>
+                </div>
+              </FadeIn>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* FAQ */}
-        <div className="at-section alt" id="faq">
-          <div className="at-wrap at-faq">
-            <h2 className="at-h2">Questions</h2>
-            {FAQ.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}
+        <section id="faq">
+          <div className="container az-faq">
+            <FadeIn><div className="text-center"><span className="section-label">FAQ</span><h2 className="section-title">Straight answers.</h2></div></FadeIn>
+            {FAQ.map((f, i) => <FadeIn key={f.q} delay={i * 50}><details><summary>{f.q}</summary><p>{f.a}</p></details></FadeIn>)}
           </div>
-        </div>
+        </section>
 
-        {/* Early access */}
-        <div className="at-section at-early" id="early">
-          <div className="at-wrap at-early-in">
-            <h2 className="at-h2">Opening in the next year?</h2>
-            <p className="at-sub">We’re working with a small group of owners by hand. Get early access and we’ll walk through your plan with you.</p>
-            <EarlyAccess source="home" />
-            <p className="at-micro">Or start now: <Link href="/plan">build your free opening plan →</Link></p>
+        {/* CTA */}
+        <section id="cta">
+          <div className="cta-glow" />
+          <div className="container" style={{ position: 'relative', zIndex: 1 }}>
+            <FadeIn>
+              <span className="section-label">Early access</span>
+              <h2 className="section-title">Opening in the next year?<br /><span className="grad-text">Let&apos;s get it right the first time.</span></h2>
+              <p className="section-sub" style={{ margin: '0 auto' }}>We&apos;re working with a small group of owners by hand. Join and we&apos;ll walk through your opening plan with you.</p>
+              <EarlyAccess source="home" />
+              <p className="cta-note">Or start now: <Link href="/plan" style={{ color: '#a5b4fc' }}>build your free opening plan →</Link></p>
+            </FadeIn>
           </div>
-        </div>
+        </section>
       </main>
       <AtlasFooter />
-    </div>
+    </>
   )
 }
