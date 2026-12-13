@@ -26,6 +26,7 @@ export default function AdminNav({ email, badges }: { email: string; badges: Bad
     { title: 'Reference', items: [
       { href: '/admin/agents', label: 'Agents', ico: '⚡' },
       { href: '/admin/investors', label: 'Investor room', ico: '◆' },
+      { href: '/legacy', label: 'Old agency site', ico: '◌', external: true },
       { href: '/', label: 'Public site', ico: '↗', external: true },
     ] },
   ]

@@ -7,9 +7,9 @@ import Logo from './Logo'
 
 const NAV_LINKS = [
   { label: 'Scan', href: '/scan' },
-  { label: 'Demo', href: '/#demo' },
-  { label: 'Work', href: '/#portfolio' },
-  { label: 'Pricing', href: '/#pricing' },
+  { label: 'Demo', href: '/legacy#demo' },
+  { label: 'Work', href: '/legacy#portfolio' },
+  { label: 'Pricing', href: '/legacy#pricing' },
   { label: 'Investors', href: '/investors' },
 ]
 
@@ -26,7 +26,7 @@ export default function NavBar() {
   return (
     <>
       <nav className={scrolled ? 'scrolled' : ''}>
-        <Logo size={30} />
+        <Logo size={30} href="/legacy" />
         <ul className="nav-links">
           {NAV_LINKS.map((l) => (
             <li key={l.href}>

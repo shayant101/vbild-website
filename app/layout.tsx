@@ -6,6 +6,7 @@ import './globals.css'
 import './v2.css'
 import './demo/demo.css'
 import './scan/scan.css'
+import './atlas.css'
 import CursorLoader from '@/components/CursorLoader'
 
 const inter = Inter({
@@ -23,23 +24,21 @@ const spaceGrotesk = Space_Grotesk({
 })
 
 export const metadata: Metadata = {
-  title: 'Vbild — The App Platform for Small Businesses',
-  description: 'Vbild builds AI-powered apps for small businesses — restaurants, smoke shops, gaming venues, and more. Custom apps in days, not months.',
+  title: 'Vbild — Stripe Atlas for restaurants',
+  description: 'Open your restaurant right the first time. One guided plan for everything before day one — entity and tax setup, permits, menu costing and choosing the right POS — and support after you open.',
   metadataBase: new URL('https://vbild.ai'),
   icons: { icon: '/icon.svg', apple: '/apple-icon.png' },
   openGraph: {
-    title: 'Vbild — The App Platform for Small Businesses',
-    description: 'Custom AI-powered apps for SMBs. Built in days, not months.',
+    title: 'Vbild — Stripe Atlas for restaurants',
+    description: 'Everything between “I’m opening a restaurant” and day one, in one guided plan.',
     url: 'https://vbild.ai',
     siteName: 'Vbild',
     type: 'website',
-    images: [{ url: '/brand/og.png', width: 1200, height: 630, alt: 'Vbild — custom apps for small businesses' }],
   },
   twitter: {
-    card: 'summary_large_image',
-    title: 'Vbild — The App Platform for Small Businesses',
-    description: 'Custom AI-powered apps for SMBs. Built in days, not months.',
-    images: ['/brand/og.png'],
+    card: 'summary',
+    title: 'Vbild — Stripe Atlas for restaurants',
+    description: 'Everything between “I’m opening a restaurant” and day one, in one guided plan.',
   },
 }
 
