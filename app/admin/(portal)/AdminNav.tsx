@@ -17,6 +17,7 @@ export default function AdminNav({ email, badges }: { email: string; badges: Bad
     { title: 'Operate', items: [
       { href: '/admin', label: 'Today', ico: '◎', badge: badges.payoutsDue, tone: 'red' },
       { href: '/admin/projects', label: 'Projects', ico: '▣', badge: badges.workOpen, tone: 'amber' },
+      { href: '/admin/office', label: 'Agent office', ico: '◈' },
       { href: '/admin/leads', label: 'Leads', ico: '◉', badge: badges.leadsNew, tone: 'blue' },
     ] },
     { title: 'Company', items: [

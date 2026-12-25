@@ -1,0 +1,179 @@
+/** Engine + service tests on the in-memory store. Run: npm run test:office */
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { AGENTS, OFFICES, agentById, staffOf, whoCovers } from '../lib/office/roster'
+import { classify, riskFromWords, stepsFor } from '../lib/office/playbooks'
+import { MAX_ACTIVE_PER_OFFICE, levelOf, streak, taskXp } from '../lib/office/engine'
+import { memoryStore } from '../lib/office/store'
+import { cancelMission, createMission, decideTask, giveUpDraft, snapshot, tick } from '../lib/office/service'
+
+let n = 0
+const newId = (p: string) => `${p}_test${String(++n).padStart(4, '0')}`
+const admin = { email: 'owner@test.local', role: 'admin' as const }
+const member = { email: 'member@test.local', role: 'member' as const }
+/** Run the clock forward in 1s steps until nothing is moving or a human is needed. */
+async function run(s: ReturnType<typeof memoryStore>, office: string, from: number, seconds = 120) {
+  let t = from
+  for (let i = 0; i < seconds; i++) { t += 1000; await tick(s, office, t) }
+  return t
+}
+
+test('roster: every office has specialists, unique ids, and shared staff', () => {
+  assert.equal(new Set(AGENTS.map((a) => a.id)).size, AGENTS.length)
+  for (const o of OFFICES) {
+    const staff = staffOf(o.id)
+    assert.ok(staff.some((a) => a.role === 'chief') && staff.some((a) => a.role === 'qa'), o.id)
+    assert.ok(staff.length >= 6, o.id)
+    assert.ok(o.quick.length >= 3)
+  }
+  for (const a of AGENTS) { assert.ok(a.skills.length >= 4 && a.guardrails.length >= 2 && a.charter.length > 40, a.id) }
+})
+
+test('cover: an office without a role still gets an owner in that office', () => {
+  assert.equal(whoCovers('podi-dosa', 'payments', ['finance', 'advisor']).id, 'podi-advisor')
+  assert.equal(whoCovers('odyssey-vr', 'strategy', ['analyst']).id, 'ody-analyst')
+  assert.equal(whoCovers('vbild-hq', 'web', ['builder']).id, 'hq-builder')
+})
+
+test('classify: the quick missions of every office land on a real playbook', () => {
+  const expected: Record<string, string> = {
+    'Plan a birthday-party promo for next month': 'campaign', 'Fix a wording issue on the booking page': 'build', 'Reconcile this week\u2019s settlement': 'money',
+    'Report on last week\u2019s bookings': 'report', 'Follow up with this week\u2019s new leads': 'leads', 'Draft the weekly company update': 'notes',
+    'Plan the next vbild.ai improvement': 'strategy', 'Check what revenue came in this month': 'report', 'Turn the review analysis into a 30-day fix list': 'reviews',
+    'Draft replies to the latest reviews': 'reviews', 'Plan a weekday lunch offer': 'campaign', 'Outline a simple website with the menu': 'build',
+  }
+  for (const o of OFFICES) for (const q of o.quick) assert.equal(classify(q), expected[q], q)
+  assert.equal(classify('zzz qqq'), 'general')
+  assert.equal(riskFromWords('refund the customer'), 'red')
+  assert.equal(riskFromWords('send the newsletter'), 'amber')
+  assert.equal(riskFromWords('tidy the notes'), 'green')
+})
+
+test('every playbook ends its risky work in front of a human, and deps are valid', () => {
+  for (const k of ['campaign', 'build', 'reviews', 'money', 'report', 'leads', 'strategy', 'notes'] as const) {
+    const steps = stepsFor(k, 'x')
+    const keys = new Set(steps.map((s) => s.key))
+    for (const s of steps) for (const a of s.after) assert.ok(keys.has(a), `${k}.${s.key} -> ${a}`)
+  }
+  assert.equal(stepsFor('money', 'x').at(-1)!.risk, 'red')
+})
+
+test('campaign mission: plan, handoffs, review, stops for approval, then finishes', async () => {
+  const s = memoryStore(); const t0 = 1_800_000_000_000
+  const r = await createMission(s, { officeId: 'odyssey-vr', goal: 'Plan a birthday-party promo for next month', by: admin, mode: 'rehearsal', now: t0, newId })
+  assert.ok(r.ok)
+  let snap = await snapshot(s, 'odyssey-vr', 'rehearsal', t0)
+  assert.equal(snap.missions.length, 1); assert.equal(snap.tasks.length, 5)
+  assert.deepEqual(snap.tasks.filter((t) => t.status === 'working').map((t) => t.key), ['offer'])
+  assert.equal(new Set(snap.tasks.map((t) => t.agentId)).size, 4) // analyst, marketer, web, payments
+  const t1 = await run(s, 'odyssey-vr', t0)
+  snap = await snapshot(s, 'odyssey-vr', 'rehearsal', t1)
+  const launch = snap.tasks.find((t) => t.key === 'launch')!
+  assert.equal(launch.status, 'approval'); assert.equal(launch.risk, 'amber')
+  assert.ok(snap.tasks.filter((t) => t.key !== 'launch').every((t) => t.status === 'done'))
+  assert.ok(launch.output!.includes('PLAYBOOK BRIEF') && launch.output!.includes('not finished work'))
+  assert.equal(snap.stats.waiting, 1); assert.equal(snap.overview['odyssey-vr'].waiting, 1)
+  assert.ok(snap.events.some((e) => e.kind === 'handoff' && e.from === 'ody-marketing' && e.to === 'ody-web'))
+  // waiting forever does not auto-approve
+  const t2 = await run(s, 'odyssey-vr', t1, 300)
+  assert.equal((await snapshot(s, 'odyssey-vr', 'rehearsal', t2)).tasks.find((t) => t.key === 'launch')!.status, 'approval')
+  // send back needs a note; then it is reworked and comes back
+  assert.equal((await decideTask(s, { officeId: 'odyssey-vr', taskId: launch.id, action: 'sendback', note: '  ', by: admin, now: t2 }) as { status: number }).status, 400)
+  assert.ok((await decideTask(s, { officeId: 'odyssey-vr', taskId: launch.id, action: 'sendback', note: 'Shorter text message', by: admin, now: t2 })).ok)
+  const t3 = await run(s, 'odyssey-vr', t2)
+  snap = await snapshot(s, 'odyssey-vr', 'rehearsal', t3)
+  const again = snap.tasks.find((t) => t.key === 'launch')!
+  assert.equal(again.status, 'approval'); assert.equal(again.revisions, 1); assert.ok(again.output!.includes('Shorter text message'))
+  assert.ok((await decideTask(s, { officeId: 'odyssey-vr', taskId: launch.id, action: 'approve', by: member, now: t3 })).ok)
+  // double approve is refused, not repeated
+  assert.equal((await decideTask(s, { officeId: 'odyssey-vr', taskId: launch.id, action: 'approve', by: admin, now: t3 }) as { status: number }).status, 409)
+  snap = await snapshot(s, 'odyssey-vr', 'rehearsal', t3 + 1000)
+  assert.equal(snap.missions[0].status, 'done'); assert.equal(snap.stats.missionsDone, 1); assert.equal(snap.stats.waiting, 0)
+  assert.equal(snap.events.filter((e) => e.kind === 'done').length, 1)
+  assert.equal(snap.agents['ody-marketing'].xp, taskXp('green', 0) + taskXp('amber', 1))
+  assert.ok(snap.agents['chief'].xp > 0 && snap.agents['qa'].xp > 0)
+  assert.ok(snap.badges.find((b) => b.id === 'first')!.earned)
+  assert.ok(!snap.badges.find((b) => b.id === 'clean')!.earned)
+})
+
+test('money mission: red step needs an admin', async () => {
+  const s = memoryStore(); const t0 = 1_800_000_000_000
+  await createMission(s, { officeId: 'odyssey-vr', goal: 'Reconcile this week\u2019s settlement', by: admin, mode: 'rehearsal', now: t0, newId })
+  const t1 = await run(s, 'odyssey-vr', t0)
+  const red = (await snapshot(s, 'odyssey-vr', 'rehearsal', t1)).tasks.find((t) => t.risk === 'red')!
+  assert.equal(red.status, 'approval'); assert.equal(red.agentId, 'ody-payments')
+  assert.equal((await decideTask(s, { officeId: 'odyssey-vr', taskId: red.id, action: 'approve', by: member, now: t1 }) as { status: number }).status, 403)
+  assert.ok((await decideTask(s, { officeId: 'odyssey-vr', taskId: red.id, action: 'approve', by: admin, now: t1 })).ok)
+  const snap = await snapshot(s, 'odyssey-vr', 'rehearsal', t1)
+  assert.ok(snap.badges.find((b) => b.id === 'red')!.earned); assert.ok(snap.badges.find((b) => b.id === 'clean')!.earned)
+})
+
+test('green mission finishes on its own; ticking twice at the same time changes nothing', async () => {
+  const s = memoryStore(); const t0 = 1_800_000_000_000
+  await createMission(s, { officeId: 'podi-dosa', goal: 'Report on last month', by: admin, mode: 'rehearsal', now: t0, newId })
+  const t1 = await run(s, 'podi-dosa', t0)
+  const a = await snapshot(s, 'podi-dosa', 'rehearsal', t1)
+  assert.equal(a.missions[0].status, 'done'); assert.equal(a.stats.active, 0)
+  await Promise.all([tick(s, 'podi-dosa', t1), tick(s, 'podi-dosa', t1), tick(s, 'podi-dosa', t1)])
+  const b = await snapshot(s, 'podi-dosa', 'rehearsal', t1)
+  assert.equal(b.events.length, a.events.length)
+  assert.equal(a.stats.streak, 1)
+})
+
+test('direct task goes to the chosen agent; wrong office and bad input are refused', async () => {
+  const s = memoryStore(); const t0 = 1_800_000_000_000
+  const ok = await createMission(s, { officeId: 'podi-dosa', goal: 'List the top three complaints', agentId: 'podi-reviews', by: admin, mode: 'rehearsal', now: t0, newId })
+  assert.ok(ok.ok)
+  assert.equal((await snapshot(s, 'podi-dosa', 'rehearsal', t0)).tasks[0].agentId, 'podi-reviews')
+  for (const bad of [{ officeId: 'podi-dosa', goal: 'x' }, { officeId: 'nope', goal: 'A fine goal' }, { officeId: 'podi-dosa', goal: 'A fine goal', agentId: 'ody-web' }, { officeId: 'podi-dosa', goal: 'y'.repeat(400) }, { officeId: 'podi-dosa', goal: 42 }, { officeId: 'podi-dosa', goal: 'A fine goal', agentId: { $ne: 1 } }]) {
+    const r = await createMission(s, { ...bad, by: admin, mode: 'rehearsal', now: t0, newId } as Parameters<typeof createMission>[1])
+    assert.equal(r.ok, false, JSON.stringify(bad)); assert.equal((r as { status: number }).status, 400)
+  }
+  assert.equal((await createMission(s, { officeId: 'podi-dosa', goal: 'list the top three complaints', by: admin, mode: 'rehearsal', now: t0, newId }) as { status: number }).status, 409)
+  assert.equal((await decideTask(s, { officeId: 'podi-dosa', taskId: "tk_x'; drop table", action: 'approve', by: admin, now: t0 }) as { status: number }).status, 400)
+  assert.equal((await decideTask(s, { officeId: 'podi-dosa', taskId: 'tk_doesnotexist', action: 'approve', by: admin, now: t0 }) as { status: number }).status, 409)
+})
+
+test('cap on running missions, cancel frees a slot, other offices cannot touch a task', async () => {
+  const s = memoryStore(); const t0 = 1_800_000_000_000
+  for (let i = 0; i < MAX_ACTIVE_PER_OFFICE; i++) assert.ok((await createMission(s, { officeId: 'vbild-hq', goal: `Decide on option set ${i}`, by: admin, mode: 'rehearsal', now: t0, newId })).ok)
+  assert.equal((await createMission(s, { officeId: 'vbild-hq', goal: 'One too many missions', by: admin, mode: 'rehearsal', now: t0, newId }) as { status: number }).status, 409)
+  const snap = await snapshot(s, 'vbild-hq', 'rehearsal', t0)
+  assert.ok((await cancelMission(s, { officeId: 'vbild-hq', missionId: snap.missions[0].id, by: admin, now: t0 })).ok)
+  assert.equal((await cancelMission(s, { officeId: 'vbild-hq', missionId: snap.missions[0].id, by: admin, now: t0 }) as { status: number }).status, 409)
+  assert.ok((await createMission(s, { officeId: 'vbild-hq', goal: 'Now there is room', by: admin, mode: 'rehearsal', now: t0, newId })).ok)
+  const t1 = await run(s, 'vbild-hq', t0)
+  const waiting = (await snapshot(s, 'vbild-hq', 'rehearsal', t1)).tasks.find((t) => t.status === 'approval')!
+  assert.equal((await decideTask(s, { officeId: 'odyssey-vr', taskId: waiting.id, action: 'approve', by: admin, now: t1 }) as { status: number }).status, 409)
+})
+
+test('drafting mode: waits for the model, uses its text, and falls back if it never answers', async () => {
+  const s = memoryStore(); const t0 = 1_800_000_000_000
+  await createMission(s, { officeId: 'podi-dosa', goal: 'Report on last month', by: admin, mode: 'drafting', now: t0, newId })
+  const jobs = await tick(s, 'podi-dosa', t0 + 1000)
+  assert.equal(jobs.length, 1); assert.ok(jobs[0].step.produce.length > 0)
+  assert.equal((await tick(s, 'podi-dosa', t0 + 2000)).length, 0) // claimed once
+  await run(s, 'podi-dosa', t0 + 2000, 30)
+  assert.equal((await snapshot(s, 'podi-dosa', 'drafting', t0 + 32000)).tasks[0].status, 'working') // still waiting on the model
+  assert.equal(await s.saveDraft(jobs[0].taskId, 'A real draft from the model.'), true)
+  assert.equal(await s.saveDraft(jobs[0].taskId, 'second write is ignored'), false)
+  let t = t0 + 32000
+  let next: Awaited<ReturnType<typeof tick>> = []
+  while (!next.length && t < t0 + 60000) { t += 1000; next = await tick(s, 'podi-dosa', t) } // the second step asks for its draft as soon as it starts
+  let snap = await snapshot(s, 'podi-dosa', 'drafting', t)
+  assert.equal(snap.tasks[0].status, 'done'); assert.equal(snap.tasks[0].source, 'model'); assert.equal(snap.tasks[0].output, 'A real draft from the model.')
+  assert.equal(next.length, 1); assert.equal(next[0].inputs.length, 1) // second step is handed the first one's text
+  await giveUpDraft(s, 'podi-dosa', next[0].taskId, t + 2000)
+  t = await run(s, 'podi-dosa', t + 2000, 20)
+  snap = await snapshot(s, 'podi-dosa', 'drafting', t)
+  assert.equal(snap.tasks[1].source, 'playbook'); assert.equal(snap.missions[0].status, 'done')
+})
+
+test('levels and streaks', () => {
+  assert.equal(levelOf(0).level, 1); assert.equal(levelOf(30).level, 2); assert.equal(levelOf(29).level, 1); assert.equal(levelOf(99999).progress, 1)
+  assert.equal(taskXp('green', 9), 5)
+  assert.equal(streak(['2026-12-24', '2026-12-23', '2026-12-21'], '2026-12-24'), 2)
+  assert.equal(streak(['2026-12-23'], '2026-12-24'), 1)
+  assert.equal(streak(['2026-12-20'], '2026-12-24'), 0)
+  assert.ok(agentById('chief'))
+})

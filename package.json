@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:office": "npx --yes tsx --test tests/office.test.ts"
   },
   "dependencies": {
     "@simplewebauthn/browser": "^13.3.0",
