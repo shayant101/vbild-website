@@ -37,6 +37,14 @@ Limits: 4,000 characters per message, 120 messages per line per hour, duplicates
 
 Under 760 px the office becomes an app: a bottom bar (Floor, Missions, You, Desk, More), a + button that opens the goal sheet, and bottom sheets for agents and packets. `public/office.webmanifest` makes it installable (Add to Home Screen / Install app); it opens full screen at `/admin/office`. There is no offline mode.
 
+## Offices
+
+Vbild HQ, Odyssey VR, Podi Dosa, BimmerPlug (online BMW-parts store) and Restaurant Launch (an example office for someone opening a restaurant, with its own `opening` playbook: numbers, entity, location, permits, menu, systems, hiring, opening plan).
+
+## Database connections
+
+The office polls, so it uses its own client (`lib/office/db.ts`): one connection, through the pooler in transaction mode (port 6543). The rest of the portal uses session mode (port 5432), which allows only 15 clients; when the office shared it, polling exhausted the pool and other portal pages failed (Dec 27).
+
 ## Tiers
 
 | Tier | Meaning | What happens |

@@ -41,6 +41,8 @@ test('classify: the quick missions of every office land on a real playbook', () 
     'Report on last week\u2019s bookings': 'report', 'Follow up with this week\u2019s new leads': 'leads', 'Draft the weekly company update': 'notes',
     'Plan the next vbild.ai improvement': 'strategy', 'Check what revenue came in this month': 'report', 'Turn the review analysis into a 30-day fix list': 'reviews',
     'Draft replies to the latest reviews': 'reviews', 'Plan a weekday lunch offer': 'campaign', 'Outline a simple website with the menu': 'build',
+    'Plan our opening from signed lease to first day': 'opening', 'Compare three POS options for a counter-service menu': 'strategy', 'Draft the grand opening week plan': 'opening', 'Report on what the build-out has cost so far': 'report',
+    'Plan a weekend sale on steering wheels': 'campaign', 'Fix a product page that shows the wrong fitment': 'build', 'Report on last month\u2019s orders': 'report',
   }
   for (const o of OFFICES) for (const q of o.quick) assert.equal(classify(q), expected[q], q)
   assert.equal(classify('zzz qqq'), 'general')
@@ -53,7 +55,7 @@ test('classify: the quick missions of every office land on a real playbook', () 
 })
 
 test('every playbook ends its risky work in front of a human, and deps are valid', () => {
-  for (const k of ['campaign', 'build', 'reviews', 'money', 'report', 'leads', 'strategy', 'notes'] as const) {
+  for (const k of ['campaign', 'build', 'reviews', 'money', 'report', 'leads', 'strategy', 'notes', 'opening'] as const) {
     const steps = stepsFor(k, 'x')
     const keys = new Set(steps.map((s) => s.key))
     for (const s of steps) for (const a of s.after) assert.ok(keys.has(a), `${k}.${s.key} -> ${a}`)
@@ -248,4 +250,28 @@ test('front desk: auto-routing off holds everything; bad input and floods are re
   assert.equal((await receive(d, s, { channel: 'sms', from: '+19495550142', body: 'x'.repeat(4001) }, opt) as { status: number }).status, 413)
   for (let i = 0; i < 120; i++) await receive(d, s, { channel: 'sms', from: '+1949555' + String(1000 + i), body: 'hello ' + i, keyId: 'ky_flood' }, opt)
   assert.equal((await receive(d, s, { channel: 'sms', from: '+19495559999', body: 'one more', keyId: 'ky_flood' }, opt) as { status: number }).status, 429)
+})
+
+import { officeUrl } from '../lib/office/db'
+test('office database address: pooled sessions are swapped for pooled transactions, nothing else is touched', () => {
+  assert.equal(new URL(officeUrl('postgres://u:p@aws-0-us-west-1.pooler.supabase.com:5432/postgres')).port, '6543')
+  assert.equal(new URL(officeUrl('postgres://u:p@aws-0-us-west-1.pooler.supabase.com:6543/postgres')).port, '6543')
+  assert.equal(new URL(officeUrl('postgres://u:p@127.0.0.1:5544/postgres')).port, '5544')
+  assert.equal(new URL(officeUrl('postgres://u:p@db.abc.supabase.co:5432/postgres')).port, '5432')
+  assert.equal(officeUrl('not a url'), 'not a url')
+})
+
+test('restaurant opening: eight specialists, one plan, and the owner decides at the end', async () => {
+  const s = memoryStore(); const t0 = 1_800_000_000_000
+  assert.ok((await createMission(s, { officeId: 'restaurant-launch', goal: 'Plan our opening from signed lease to first day', by: admin, mode: 'rehearsal', now: t0, newId })).ok)
+  const t1 = await run(s, 'restaurant-launch', t0, 200)
+  const snap = await snapshot(s, 'restaurant-launch', 'rehearsal', t1)
+  assert.equal(snap.missions[0].kind, 'opening'); assert.equal(snap.tasks.length, 8)
+  assert.equal(new Set(snap.tasks.map((t) => t.agentId)).size, 8); assert.ok(!snap.tasks.some((t) => t.agentId === 'chief'))
+  const last = snap.tasks.find((t) => t.key === 'launch')!
+  assert.equal(last.status, 'approval'); assert.equal(last.agentId, 'launch-marketing')
+  assert.ok(snap.tasks.filter((t) => t.key !== 'launch').every((t) => t.status === 'done'))
+  assert.ok(snap.tasks.find((t) => t.key === 'entity')!.output!.includes('accountant'))
+  assert.equal(classify('We need a liquor license and a health department plan review'), 'opening')
+  assert.equal(classify('Report on last week\u2019s bookings'), 'report'); assert.equal(classify('Report on sales last week'), 'report')
 })

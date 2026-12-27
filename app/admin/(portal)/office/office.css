@@ -8,7 +8,7 @@
 .of-explain b { color: var(--a-text); }
 .of-err { margin: 0 0 1rem; }
 
-.of-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-bottom: 1rem; }
+.of-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.6rem; margin-bottom: 1rem; }
 .of-tab { display: flex; align-items: center; gap: 0.65rem; padding: 0.65rem 0.8rem; border-radius: 12px; background: var(--a-panel); border: 1px solid var(--a-border); text-decoration: none; color: var(--a-muted); min-width: 0; transition: border-color 0.15s, background 0.15s; }
 .of-tab:hover { border-color: color-mix(in srgb, var(--oc) 45%, transparent); color: var(--a-text); }
 .of-tab.on { border-color: color-mix(in srgb, var(--oc) 70%, transparent); background: color-mix(in srgb, var(--oc) 11%, var(--a-panel)); color: var(--a-text); }

@@ -1,4 +1,4 @@
-import { db } from '@/lib/team/db'
+import { officeDb as db } from './db'
 import type { Mission, OfficeEvent, Task } from './engine'
 import type { Store } from './store'
 

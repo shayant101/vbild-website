@@ -1,4 +1,5 @@
-import { db, teamDbConfigured } from '@/lib/team/db'
+import { teamDbConfigured } from '@/lib/team/db'
+import { officeDb as db } from './db'
 import type { Contact, DeskStore, InboxItem, KeyInfo } from './frontdesk'
 
 type Row = Record<string, unknown>

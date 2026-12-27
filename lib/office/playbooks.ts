@@ -7,7 +7,7 @@
 import type { Agent, Office, Role } from './roster'
 
 export type Risk = 'green' | 'amber' | 'red'
-export type MissionKind = 'campaign' | 'build' | 'reviews' | 'money' | 'report' | 'leads' | 'strategy' | 'notes' | 'general' | 'direct'
+export type MissionKind = 'campaign' | 'build' | 'reviews' | 'money' | 'report' | 'leads' | 'strategy' | 'notes' | 'opening' | 'general' | 'direct'
 
 export type Step = {
   key: string
@@ -22,7 +22,7 @@ export type Step = {
 
 export const KIND_LABEL: Record<MissionKind, string> = {
   campaign: 'Campaign', build: 'Build or change', reviews: 'Reviews', money: 'Money', report: 'Report',
-  leads: 'Leads', strategy: 'Strategy', notes: 'Write it down', general: 'General', direct: 'Direct task',
+  leads: 'Leads', strategy: 'Strategy', notes: 'Write it down', opening: 'Restaurant opening', general: 'General', direct: 'Direct task',
 }
 
 const PLAYBOOKS: Record<Exclude<MissionKind, 'general' | 'direct'>, Step[]> = {
@@ -128,6 +128,40 @@ const PLAYBOOKS: Record<Exclude<MissionKind, 'general' | 'direct'>, Step[]> = {
       how: ['One recommendation, not a menu', 'Say what would make us reverse it'],
       needs: ['Your decision'] },
   ],
+  opening: [
+    { key: 'numbers', roles: ['finance', 'strategy'], title: 'Break-even and opening budget', risk: 'green', after: [],
+      produce: ['Covers per day needed to break even', 'Opening budget by line, with 15% contingency', 'Where the money comes from and when', 'Weeks of cash left on opening day'],
+      how: ['Start from rent, labour and food cost', 'Use quotes where they exist, mark the rest as estimates', 'Test the plan at a half-full room'],
+      needs: ['Rent, seats and the price point', 'Any quotes already in hand'] },
+    { key: 'entity', roles: ['entity', 'finance'], title: 'Entity, bank and tax checklist', risk: 'green', after: ['numbers'],
+      produce: ['Entity options and what an accountant must confirm', 'Tax ID and sales-tax registration steps', 'Bank account checklist', 'Insurance quotes to request'],
+      how: ['List each item with who issues it and how long it takes', 'Put anything that blocks the lease first'],
+      needs: ['The state and the owners\u2019 names', 'An accountant to confirm the entity choice'] },
+    { key: 'location', roles: ['location', 'advisor'], title: 'Site and lease checklist', risk: 'green', after: ['numbers'],
+      produce: ['Zoning and use questions for the city', 'Infrastructure to inspect (hood, grease, gas, power, restrooms)', 'Lease terms to ask for', 'Build-out scope and the quotes to get'],
+      how: ['Check use and parking before anything else', 'Price the build-out before signing', 'List what the landlord should pay for'],
+      needs: ['The address or the shortlist', 'An attorney to review the lease'] },
+    { key: 'permits', roles: ['permits', 'location'], title: 'Permit map and timeline', risk: 'green', after: ['location'],
+      produce: ['Every permit and licence, with the issuing office', 'Typical lead time for each', 'What must be done before what', 'The date to start each one'],
+      how: ['Start with the longest lead time (alcohol, plan review)', 'Work backward from the opening date', 'Mark every lead time as typical, to be confirmed'],
+      needs: ['City and county', 'Whether alcohol will be served'] },
+    { key: 'menu', roles: ['menu', 'finance'], title: 'Opening menu and plate costs', risk: 'green', after: ['numbers'],
+      produce: ['A short opening menu', 'Cost and price per plate', 'Three supplier quotes to request', 'Equipment the menu requires'],
+      how: ['Cost every recipe before it earns a place', 'Cut anything that needs its own equipment', 'Keep the list short for opening'],
+      needs: ['Recipes or the dish list', 'Target price point'] },
+    { key: 'systems', roles: ['systems', 'advisor'], title: 'Systems shortlist', risk: 'green', after: ['menu'],
+      produce: ['Three point-of-sale options against real needs', 'Processing cost on a typical month', 'Contract length and exit cost for each', 'What not to buy yet'],
+      how: ['List needs from the menu and service style first', 'Compare total monthly cost, not the headline rate', 'Prefer month-to-month until the concept is proven'],
+      needs: ['Service style and channels (dine-in, takeout, delivery)'] },
+    { key: 'people', roles: ['people', 'advisor'], title: 'Hiring and training plan', risk: 'green', after: ['menu'],
+      produce: ['Roles and headcount by week', 'Job posts ready to publish', 'Interview questions', 'Training days before opening'],
+      how: ['Hire the kitchen lead first', 'Work back from the soft opening', 'List the certifications staff need'],
+      needs: ['Opening hours and service style'] },
+    { key: 'launch', roles: ['marketing', 'growth'], title: 'Opening plan and week-one checklist', risk: 'amber', after: ['entity', 'permits', 'systems', 'people'],
+      produce: ['One timeline from today to opening day', 'The critical path: what delays everything if it slips', 'Soft opening and grand opening plan', 'Decisions only the owner can make, in order'],
+      how: ['Merge every checklist above into one calendar', 'Do not set a public date before the final inspections', 'Put the owner\u2019s decisions at the top'],
+      needs: ['Your approval: this commits dates and money'] },
+  ],
   notes: [
     { key: 'entry', roles: ['brain', 'ops', 'strategy', 'advisor'], title: 'Draft the entry', risk: 'green', after: [],
       produce: ['A dated entry, newest first', 'Decisions and who made them', 'Verified vs from notes', 'Open items with an owner'],
@@ -141,9 +175,10 @@ const KIND_RULES: [Exclude<MissionKind, 'general' | 'direct'>, RegExp][] = [
   ['money', rx('payouts?|settlements?|refunds?|disputes?|chargebacks?|invoices?|reconcile|reconciliation|remit|remittance|owed')],
   // Something is broken: that is a fix, whatever else the message mentions.
   ['build', rx('fix(?! list)|fixed|broken|bugs?|wrong|errors?|not working|does not work|doesn.t work|typos?|crash\\w*|glitch\\w*|can.t (book|pay|log ?in|check ?out)')],
+  ['opening', rx('open(ing)? (a|an|my|our|the|up)|our opening|new restaurant|pre[- ]?opening|grand opening|soft opening|opening (day|date|week|plan)|permits?|licen[cs]es?|health department|lease|food truck')],
   ['reviews', rx('reviews?|ratings?|reputation|google listing|yelp|complaints?')],
   ['leads', rx('leads?|outreach|follow[- ]?ups?|prospects?|waitlist|cold email')],
-  ['campaign', rx('promos?|promotions?|campaigns?|offers?|deals?|discounts?|holiday|birthday|win[- ]?back|newsletter|sms blast|text blast|posts?|social|instagram|launch a|marketing')],
+  ['campaign', rx('promos?|promotions?|campaigns?|offers?|deals?|discounts?|sale|holiday|birthday|win[- ]?back|newsletter|sms blast|text blast|posts?|social|instagram|launch a|marketing')],
   ['report', rx('reports?|numbers|metrics|how did|how many|how much|analy[sz]e|analysis|dashboard|results|performance|revenue came')],
   ['strategy', rx('strategy|should we|decide|decision|options?|prioriti[sz]e|roadmap|pricing|positioning|plan the next|fix list|30[- ]day|90[- ]day')],
   ['notes', rx('write (it|this) down|document|handoff|brain|learning log|notes|update the doc|weekly (company )?update|minutes')],

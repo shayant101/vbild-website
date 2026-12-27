@@ -72,7 +72,7 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
 
   // Poll: quickly while work is moving, slowly otherwise, never while the tab is hidden.
   useEffect(() => {
-    let stop = false; let timer: ReturnType<typeof setTimeout>
+    let stop = false; let timer: ReturnType<typeof setTimeout>; let cycle = 0
     const loop = async () => {
       if (stop) return
       if (!document.hidden) {
@@ -82,11 +82,13 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
           const j = await r.json()
           if (!r.ok) throw new Error(j.error || 'Could not refresh')
           if (!stop) { take(j); setErr((e) => (e === loadError || e.startsWith('Lost contact') ? '' : e)) }
-          const d = await fetch('/api/admin/office/desk', { cache: 'no-store' })
-          if (d.ok && !stop) setFd(await d.json())
+          if (cycle++ % 4 === 0) { // the front desk changes rarely: every fourth round is plenty
+            const d = await fetch('/api/admin/office/desk', { cache: 'no-store' })
+            if (d.ok && !stop) setFd(await d.json())
+          }
         } catch { if (!stop) setErr('Lost contact with the office. Retrying.') }
       }
-      timer = setTimeout(loop, moving ? 2500 : 12000)
+      timer = setTimeout(loop, moving ? 3000 : 20000)
     }
     timer = setTimeout(loop, moving ? 1200 : 600)
     const wake = () => { if (!document.hidden) { clearTimeout(timer); loop() } }
