@@ -12,7 +12,8 @@ import OfficeClient from './OfficeClient'
 import './office.css'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Agent office · Vbild Team' }
+export const metadata = { title: 'Agent office · Vbild Team', manifest: '/office.webmanifest', appleWebApp: { capable: true, title: 'Office', statusBarStyle: 'black-translucent' as const }, icons: { apple: '/office-apple-touch.png' } }
+export const viewport = { themeColor: '#06060e', viewportFit: 'cover' as const }
 
 export default async function OfficePage({ searchParams }: { searchParams: Promise<{ office?: string }> }) {
   // Owner only: other team members are sent back to the portal home.

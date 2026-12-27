@@ -9,7 +9,7 @@
  */
 
 export type Role =
-  | 'chief' | 'qa'
+  | 'chief' | 'qa' | 'intake'
   | 'web' | 'marketing' | 'payments' | 'ops' | 'analyst'
   | 'strategy' | 'advisor' | 'reviews'
   | 'builder' | 'growth' | 'finance' | 'brain'
@@ -28,7 +28,7 @@ export type Agent = {
   guardrails: string[]          // what they never do without a human
   kpis: string[]                // how to judge them
   charter: string               // standing brief; also the system prompt when a model writes the drafts
-  screen: 'code' | 'chart' | 'doc' | 'money' | 'inbox' | 'board' | 'check'
+  screen: 'code' | 'chart' | 'doc' | 'money' | 'inbox' | 'board' | 'check' | 'phone'
   look: Look
 }
 
@@ -112,6 +112,16 @@ export const AGENTS: Agent[] = [
     kpis: ['Problems caught before release', 'First-pass rate'],
     charter: `You are a quality checker. You review a colleague's work for errors, untrue claims, missing steps and risk. Be specific and short. ${HONEST}`,
     screen: 'check', look: { skin: '#e0ac69', hair: '#7c2d12', style: 1, shirt: '#14b8a6', extra: 'clipboard' },
+  },
+  {
+    id: 'intake', office: '*', name: 'Ivy', role: 'intake', title: 'Front Desk',
+    oneLiner: 'Reads every message a customer sends, works out who it is from and what they want, and hands it to the right agent.',
+    skills: ['Recognise the sender', 'Match a message to a client', 'Sum up the ask in one line', 'Pick the right specialist', 'Hold anything from a stranger'],
+    tools: ['Inbound messages (text, WhatsApp, email)', 'Contact list', 'Mission board'],
+    guardrails: ['Never replies to a customer herself', 'Holds messages from unknown senders for you', 'Hands work over; the approval rules still apply to it'],
+    kpis: ['Messages routed', 'Time from message to first step', 'Messages you had to re-route'],
+    charter: `You run the front desk. You read inbound customer messages, identify the sender and the request, and route it. You never reply to customers. ${HONEST}`,
+    screen: 'phone', look: { skin: '#f1c9a5', hair: '#0f766e', style: 3, shirt: '#f59e0b', extra: 'headphones' },
   },
 
   // ── Vbild HQ ──────────────────────────────────────────────────────────────
@@ -272,7 +282,7 @@ export const AGENTS: Agent[] = [
 ]
 
 export const ROLE_LABEL: Record<Role, string> = {
-  chief: 'Head agent', qa: 'Quality', web: 'Web', marketing: 'Marketing', payments: 'Payments', ops: 'Operations', analyst: 'Analysis',
+  chief: 'Head agent', qa: 'Quality', intake: 'Front desk', web: 'Web', marketing: 'Marketing', payments: 'Payments', ops: 'Operations', analyst: 'Analysis',
   strategy: 'Strategy', advisor: 'Advice', reviews: 'Reviews', builder: 'Engineering', growth: 'Growth', finance: 'Finance', brain: 'Memory',
 }
 
@@ -293,6 +303,7 @@ const COVER: Partial<Record<Role, Role[]>> = {
 }
 export function whoCovers(officeId: string, role: Role, alsoFine: Role[] = []): Agent {
   if (role === 'chief' || role === 'qa') return agentById(role)!
+  if (role === 'intake') return agentById('intake')!
   const here = specialistsOf(officeId)
   for (const r of [role, ...alsoFine, ...(COVER[role] ?? [])]) { const a = here.find((x) => x.role === r); if (a) return a }
   return agentById('chief')!

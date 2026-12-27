@@ -10,12 +10,14 @@ import { KIND_LABEL } from '@/lib/office/playbooks'
 import type { Snapshot } from '@/lib/office/service'
 import type { Signal } from '@/lib/office/signals'
 import Peep from './Peep'
+import FrontDesk, { type DeskView } from './FrontDesk'
 
 type State = 'working' | 'needs-you' | 'in-check' | 'next' | 'idle'
 type Desk = { state: State; task?: Task; line: string; progress?: number }
 type Walk = { id: number; from: string; to: string; agentId: string }
+type Tab = 'floor' | 'work' | 'you' | 'desk' | 'more'
 
-const SCREEN: Record<Agent['screen'], string> = { code: '</>', chart: '▂▅▇', doc: '≡', money: '$', inbox: '✉', board: '▦', check: '✓' }
+const SCREEN: Record<Agent['screen'], string> = { code: '</>', chart: '▂▅▇', doc: '≡', money: '$', inbox: '✉', board: '▦', check: '✓', phone: '☎' }
 const RISK_LABEL = { green: 'Green', amber: 'Needs your OK', red: 'Red · money' } as const
 const STATUS_LABEL: Record<Task['status'], string> = { queued: 'Waiting its turn', working: 'Working', review: 'Being checked', approval: 'Needs you', done: 'Done', cancelled: 'Stopped' }
 const YOU_LOOK = { skin: '#e0ac69', hair: '#111827', style: 0 as const, shirt: '#f8fafc' }
@@ -39,6 +41,10 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
   const [away, setAway] = useState<Record<string, number>>({})
   const [copied, setCopied] = useState(false)
   const [explain, setExplain] = useState(false)
+  const [fd, setFd] = useState<DeskView | null>(null)
+  const [tab, setTab] = useState<Tab>('floor')
+  const [compose, setCompose] = useState(false)
+  const goalRef = useRef<HTMLInputElement | null>(null)
   const seen = useRef<number>(initial?.events.at(-1)?.id ?? 0)
   const pods = useRef<Record<string, HTMLElement | null>>({})
   const floor = useRef<HTMLDivElement | null>(null)
@@ -76,11 +82,13 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
           const j = await r.json()
           if (!r.ok) throw new Error(j.error || 'Could not refresh')
           if (!stop) { take(j); setErr((e) => (e === loadError || e.startsWith('Lost contact') ? '' : e)) }
+          const d = await fetch('/api/admin/office/desk', { cache: 'no-store' })
+          if (d.ok && !stop) setFd(await d.json())
         } catch { if (!stop) setErr('Lost contact with the office. Retrying.') }
       }
       timer = setTimeout(loop, moving ? 2500 : 12000)
     }
-    timer = setTimeout(loop, moving ? 1200 : 4000)
+    timer = setTimeout(loop, moving ? 1200 : 600)
     const wake = () => { if (!document.hidden) { clearTimeout(timer); loop() } }
     document.addEventListener('visibilitychange', wake)
     return () => { stop = true; clearTimeout(timer); document.removeEventListener('visibilitychange', wake) }
@@ -102,9 +110,21 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
       return true
     } catch (e) { setErr(e instanceof Error ? e.message : 'That did not go through.'); return false } finally { setBusy('') }
   }
+  async function deskPost(body: Record<string, unknown>, tag: string) {
+    setBusy(tag); setErr('')
+    try {
+      const r = await fetch('/api/admin/office/desk', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error || 'That did not go through.')
+      if (j.desk) setFd(j.desk)
+      const o = await fetch(`/api/admin/office?office=${office.id}`, { cache: 'no-store' })
+      if (o.ok) take(await o.json())
+      return j as Record<string, unknown>
+    } catch (e) { setErr(e instanceof Error ? e.message : 'That did not go through.'); return null } finally { setBusy('') }
+  }
   async function launch(text: string, agentId?: string) {
     const g = text.trim(); if (g.length < 4) { setErr('Describe the goal in a sentence.'); return }
-    if (await post({ action: 'mission', goal: g, agentId }, agentId ? 'direct' : 'mission')) { if (agentId) setDirect(''); else setGoal('') }
+    if (await post({ action: 'mission', goal: g, agentId }, agentId ? 'direct' : 'mission')) { if (agentId) setDirect(''); else { setGoal(''); setCompose(false) } }
   }
 
   const missionOf = useCallback((t: Task) => snap?.missions.find((m) => m.id === t.missionId), [snap])
@@ -114,6 +134,10 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
     if (a.role === 'qa') {
       const c = live.filter((t) => t.status === 'review')
       if (c.length) return { state: 'working', task: c[0], line: `Checking: ${c[0].title}`, progress: Math.min(0.95, (nowTick - (c[0].reviewAt ?? nowTick)) / 4500) }
+    }
+    if (a.role === 'intake') {
+      const held = (fd?.inbox ?? []).filter((m) => m.status === 'new' && (!m.officeId || m.officeId === office.id)).length
+      if (held) return { state: 'needs-you', line: `${held} message${held === 1 ? '' : 's'} held for you` }
     }
     const mine = live.filter((t) => t.agentId === a.id)
     const w = mine.find((t) => t.status === 'working')
@@ -126,7 +150,7 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
     if (q) return { state: 'next', task: q, line: `Up next: ${q.title}` }
     if (a.role === 'chief' && activeIds.size) return { state: 'working', line: `Running ${activeIds.size} mission${activeIds.size === 1 ? '' : 's'}` }
     return { state: 'idle', line: 'Free' }
-  }, [live, nowTick, activeIds])
+  }, [live, nowTick, activeIds, fd, office.id])
 
   // Walk a small copy of the agent from one desk to another, then let them sit back down.
   useEffect(() => {
@@ -158,9 +182,15 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
   const feed = useMemo(() => [...(snap?.events ?? [])].reverse().slice(0, 40), [snap])
 
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (packet) setPacket(null); else if (openAgent) setOpenAgent(null) } }
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { if (packet) setPacket(null); else if (openAgent) setOpenAgent(null); else setCompose(false) }
+      const el = e.target as HTMLElement | null
+      if (e.key === '/' && el && !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) { e.preventDefault(); goalRef.current?.focus() }
+    }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   }, [packet, openAgent])
+  const heldCount = (fd?.inbox ?? []).filter((m) => m.status === 'new' && (!m.officeId || m.officeId === office.id)).length
+  const agentNames = useMemo(() => Object.fromEntries(staff.map((a) => [a.id, `${a.name}, ${a.title}`])), [staff])
 
   // A plain function, not a component: a nested component would remount every desk on each clock tick.
   function pod(a: Agent) {
@@ -186,7 +216,7 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
   }
 
   return (
-    <div className="of-root" style={{ ['--oc' as string]: office.accent }}>
+    <div className="of-root" data-tab={tab} style={{ ['--oc' as string]: office.accent }}>
       <div className="admin-head compact">
         <div>
           <h1>Agent office</h1>
@@ -199,7 +229,7 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
       </div>
 
       {explain && (
-        <div className="of-explain card">
+        <div className="of-explain card" data-v="floor more">
           <p><b>Real:</b> the team, their skills and limits, how a goal is split and routed, the quality check, your approvals, the scores, and the live inbox items pulled from the rest of this portal.</p>
           <p><b>{snap?.mode === 'drafting' ? 'Drafting mode:' : 'Rehearsal mode:'}</b> {snap?.mode === 'drafting' ? 'each agent writes its packet with a language model. It has no access to live systems or data, so facts it does not have are marked [NEEDED].' : 'each agent hands in a playbook brief: the method for its step applied to your goal. No model is connected, so nothing is written from scratch yet.'}</p>
           <p><b>Never automatic:</b> agents do not publish, send, deploy, charge or pay. Approved packets are work orders for you or a build session to carry out.</p>
@@ -222,7 +252,7 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
 
       {err && <div className="login-err of-err" role="alert">{err}</div>}
 
-      <div className="stat-strip">
+      <div className="stat-strip" data-v="floor">
         <div className="stat-cell"><span className="stat-l">Office level</span><span className="stat-v">{st ? `L${st.level}` : '–'} <small>{st?.levelName ?? ''}</small></span><span className="of-xp wide"><i style={{ width: `${Math.round((st?.progress ?? 0) * 100)}%` }} /></span><span className="stat-s">{st ? `${st.xp} XP${st.next != null ? ` · next level at ${st.next}` : ''}` : 'no data'}</span></div>
         <div className="stat-cell"><span className="stat-l">Missions done</span><span className="stat-v">{st?.missionsDone ?? 0}</span><span className="stat-s">{st?.active ?? 0} running now</span></div>
         <div className="stat-cell"><span className="stat-l">Waiting on you</span><span className={`stat-v${st && st.waiting ? ' amber' : ''}`}>{st?.waiting ?? 0}</span><span className="stat-s">amber and red steps</span></div>
@@ -232,7 +262,7 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
 
       <div className="of-grid">
         <div className="stack">
-          <section className="of-floor" ref={floor} aria-label={`${office.name} floor`}>
+          <section data-v="floor" className="of-floor" ref={floor} aria-label={`${office.name} floor`}>
             <div className="of-wall">
               <div className="of-plaque"><span>{office.emoji}</span><div><b>{office.name}</b><small>{office.client}</small></div></div>
               <div className="of-board" aria-label="Mission board">
@@ -247,7 +277,7 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
             </div>
             <div className="of-row lead">
               {lead.map(pod)}
-              <a href="#of-needs" ref={(el) => { pods.current.you = el }} className={`of-pod of-you${waiting.length ? ' is-needs-you' : ' is-idle'}`} style={{ ['--c' as string]: '#f8fafc' }} aria-label={`Your desk. ${waiting.length} waiting on you.`}>
+              <a href="#of-needs" onClick={() => setTab('you')} ref={(el) => { pods.current.you = el }} className={`of-pod of-you${waiting.length ? ' is-needs-you' : ' is-idle'}`} style={{ ['--c' as string]: '#f8fafc' }} aria-label={`Your desk. ${waiting.length} waiting on you.`}>
                 <span className="of-scene">
                   {waiting.length > 0 && <span className="of-flag" aria-hidden>{waiting.length}</span>}
                   <span className="of-seat"><Peep look={YOU_LOOK} /></span>
@@ -264,16 +294,17 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
             {walks.slice(0, 1).map((w) => <span key={w.id} data-walk={w.id} className="of-walker" aria-hidden><Peep look={byId[w.agentId]?.look ?? YOU_LOOK} size={44} /><i>📄</i></span>)}
           </section>
 
-          <section className="card of-control">
+          {compose && <div className="of-veil of-sheet-veil" onClick={() => setCompose(false)} />}
+          <section data-v="floor" className={`card of-control${compose ? ' open' : ''}`}>
             <div className="card-head"><h2>Give Vee a goal</h2><span className="muted">She plans it, picks the specialists and chases it to done</span></div>
             <form className="of-goal" onSubmit={(e) => { e.preventDefault(); launch(goal) }}>
-              <input value={goal} onChange={(e) => setGoal(e.target.value)} maxLength={GOAL_MAX} placeholder={`e.g. ${office.quick[0]}`} aria-label="Goal for the team" />
+              <input ref={goalRef} value={goal} onChange={(e) => setGoal(e.target.value)} maxLength={GOAL_MAX} placeholder={`e.g. ${office.quick[0]}`} aria-label="Goal for the team" />
               <button type="submit" className="of-btn primary" disabled={busy === 'mission' || goal.trim().length < 4}>{busy === 'mission' ? 'Planning…' : 'Start mission'}</button>
             </form>
             <div className="filters">{office.quick.map((q) => <button key={q} type="button" className="chip" disabled={busy === 'mission'} onClick={() => launch(q)}>{q}</button>)}</div>
           </section>
 
-          <section className="card">
+          <section className="card" data-v="work" id="of-work">
             <div className="card-head"><h2>Missions</h2><span className="muted">{snap?.missions.length ?? 0} shown</span></div>
             {(snap?.missions.length ?? 0) === 0 ? <p className="empty">No missions yet. Start one above, or click any desk to hand that agent a single task.</p> : (
               <div className="of-missions">
@@ -284,7 +315,7 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
         </div>
 
         <div className="stack">
-          <section className="card" id="of-needs">
+          <section className="card" id="of-needs" data-v="you">
             <div className="card-head"><h2>Needs you</h2><span className="muted">{waiting.length}</span></div>
             {waiting.length === 0 ? <p className="empty">Nothing is waiting. Green work finishes on its own; anything public or financial stops here.</p> : waiting.map((t) => (
               <div key={t.id} className={`of-ask ${t.risk}`}>
@@ -308,7 +339,9 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
             ))}
           </section>
 
-          <section className="card">
+          <div data-v="desk" className="stack"><FrontDesk desk={fd} office={office} offices={offices} staff={staff} allAgents={agentNames} post={deskPost} busy={busy} now={nowTick} onOpenMission={() => { setTab('work'); document.getElementById('of-work')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></div>
+
+          <section className="card" data-v="more">
             <div className="card-head"><h2>Office chatter</h2><span className="muted">who said what to whom</span></div>
             {feed.length === 0 ? <p className="empty">Quiet. The team talks here when a mission is running.</p> : (
               <ol className="of-feed">
@@ -322,7 +355,7 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
             )}
           </section>
 
-          <section className="card">
+          <section className="card" data-v="more">
             <div className="card-head"><h2>Live inbox</h2><span className="muted">real items from this portal</span></div>
             {signals.length === 0 ? <p className="empty">{office.projectIds.length ? 'Nothing open for this client right now.' : 'No project is connected to this office yet, so there is nothing live to show.'}</p> : (
               <div className="action-list">
@@ -340,11 +373,25 @@ export default function OfficeClient({ offices, office, staff, initial, signals,
             )}
           </section>
 
-          <section className="card">
+          <section className="card of-install" data-v="more">
+            <div className="card-head"><h2>Use it like an app</h2></div>
+            <p className="prose">iPhone: open this page in Safari, tap Share, then “Add to Home Screen”. Android: open the browser menu and tap “Install app”. It opens full screen with its own icon; you still sign in with your passkey.</p>
+          </section>
+
+          <section className="card" data-v="more">
             <div className="card-head"><h2>Badges</h2><span className="muted">{snap?.badges.filter((b) => b.earned).length ?? 0}/{snap?.badges.length ?? 0}</span></div>
             <div className="of-badges">{(snap?.badges ?? []).map((b) => <span key={b.id} className={`of-badge${b.earned ? ' on' : ''}`} title={b.hint}><i>{b.earned ? '★' : '☆'}</i>{b.label}<small>{b.hint}</small></span>)}</div>
           </section>
         </div>
+      </div>
+
+      <button type="button" className="of-fab" onClick={() => { setTab('floor'); setCompose(true); setTimeout(() => goalRef.current?.focus(), 60) }} aria-label="Give Vee a goal">+</button>
+      <div className="of-tabbar" role="tablist" aria-label="Office sections">
+        {([['floor', '▦', 'Floor', 0], ['work', '≡', 'Missions', st?.active ?? 0], ['you', '✓', 'You', waiting.length], ['desk', '☎', 'Desk', heldCount], ['more', '⋯', 'More', 0]] as [Tab, string, string, number][]).map(([id, ico, lbl, n]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => { setTab(id); setCompose(false); window.scrollTo({ top: 0 }) }}>
+            <i aria-hidden>{ico}</i><span>{lbl}</span>{n > 0 && <b className={id === 'work' ? 'calm' : ''}>{n}</b>}
+          </button>
+        ))}
       </div>
 
       {agent && (

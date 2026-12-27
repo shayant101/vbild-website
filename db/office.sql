@@ -57,3 +57,57 @@ create table if not exists scan.office_events (
 create index if not exists office_events_office on scan.office_events (office_id, id desc);
 
 grant select, insert, update, delete on scan.office_missions, scan.office_tasks, scan.office_events to vbild_scan;
+
+-- ── Front desk: inbound customer messages ───────────────────────────────────
+create table if not exists scan.office_contacts (
+  id          text primary key,
+  office_id   text not null,
+  name        text not null check (char_length(name) between 1 and 80),
+  phone       text,                       -- digits only, last 10 kept for matching
+  email       text,                       -- lower case
+  note        text,
+  created_at  timestamptz not null default now()
+);
+create unique index if not exists office_contacts_phone on scan.office_contacts (phone) where phone is not null;
+create unique index if not exists office_contacts_email on scan.office_contacts (email) where email is not null;
+
+create table if not exists scan.office_inbox (
+  id            text primary key,
+  channel       text not null check (channel in ('sms', 'whatsapp', 'email', 'web', 'manual')),
+  from_addr     text not null,
+  from_name     text,
+  contact_id    text references scan.office_contacts (id) on delete set null,
+  office_id     text,                     -- null until the sender is known
+  body          text not null check (char_length(body) between 1 and 4000),
+  external_id   text,
+  key_id        text,
+  status        text not null default 'new' check (status in ('new', 'routed', 'dismissed')),
+  kind          text,
+  suggested     text,                     -- agent id the front desk would hand it to
+  via_head      boolean not null default false,
+  routed_to     text,
+  routed_by     text,
+  mission_id    text,
+  held_reason   text,
+  received_at   timestamptz not null default now(),
+  routed_at     timestamptz
+);
+create unique index if not exists office_inbox_external on scan.office_inbox (external_id) where external_id is not null;
+create index if not exists office_inbox_status on scan.office_inbox (status, received_at desc);
+
+create table if not exists scan.office_keys (
+  id            text primary key,
+  label         text not null,
+  hash          text not null unique,     -- sha256 of the secret; the secret itself is never stored
+  created_at    timestamptz not null default now(),
+  last_used_at  timestamptz,
+  revoked_at    timestamptz
+);
+
+create table if not exists scan.office_settings (
+  key         text primary key,
+  value       text not null,
+  updated_at  timestamptz not null default now()
+);
+
+grant select, insert, update, delete on scan.office_contacts, scan.office_inbox, scan.office_keys, scan.office_settings to vbild_scan;
