@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation'
 export type Badges = { leadsNew: number; payoutsDue: number; workOpen: number }
 type Item = { href: string; label: string; ico: string; badge?: number; tone?: 'red' | 'blue' | 'amber'; external?: boolean }
 
-export default function AdminNav({ email, badges }: { email: string; badges: Badges }) {
+export default function AdminNav({ email, badges, owner = false }: { email: string; badges: Badges; owner?: boolean }) {
   const path = usePathname()
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -17,7 +17,7 @@ export default function AdminNav({ email, badges }: { email: string; badges: Bad
     { title: 'Operate', items: [
       { href: '/admin', label: 'Today', ico: '◎', badge: badges.payoutsDue, tone: 'red' },
       { href: '/admin/projects', label: 'Projects', ico: '▣', badge: badges.workOpen, tone: 'amber' },
-      { href: '/admin/office', label: 'Agent office', ico: '◈' },
+      ...(owner ? [{ href: '/admin/office', label: 'Agent office', ico: '◈' }] : []),
       { href: '/admin/leads', label: 'Leads', ico: '◉', badge: badges.leadsNew, tone: 'blue' },
     ] },
     { title: 'Company', items: [

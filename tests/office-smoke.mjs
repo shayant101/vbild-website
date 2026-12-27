@@ -47,7 +47,7 @@ assert.equal((await post({ action: 'sendback', officeId: 'odyssey-vr', taskId: l
 assert.equal((await post({ action: 'approve', officeId: 'podi-dosa', taskId: launch.id })).status, 409); ok('another office cannot approve it')
 assert.equal((await post({ action: 'sendback', officeId: 'odyssey-vr', taskId: launch.id, note: 'Make it <b>shorter</b>' })).status, 200)
 s = await until('odyssey-vr', (x) => x.tasks.some((t) => t.id === launch.id && t.status === 'approval' && t.revisions === 1), 'reworked and back in approval'); ok('sent back, reworked, returned')
-const both = await Promise.all([post({ action: 'approve', officeId: 'odyssey-vr', taskId: launch.id }), post({ action: 'approve', officeId: 'odyssey-vr', taskId: launch.id }, 'member')])
+const both = await Promise.all([post({ action: 'approve', officeId: 'odyssey-vr', taskId: launch.id }), post({ action: 'approve', officeId: 'odyssey-vr', taskId: launch.id })])
 assert.deepEqual(both.map((x) => x.status).sort(), [200, 409]); ok('two people approving at once: one wins, one is told it is settled')
 s = await until('odyssey-vr', (x) => x.missions.find((m) => m.id === mid)?.status === 'done', 'mission done', 10)
 assert.equal(s.events.filter((e) => e.kind === 'done' && e.missionId === mid).length, 1); ok('mission closed exactly once')
@@ -56,7 +56,7 @@ assert.equal(s.events.filter((e) => e.kind === 'done' && e.missionId === mid).le
 r = await post({ action: 'mission', officeId: 'odyssey-vr', goal: `Reconcile the settlement ${tag}` }); const mid2 = (await r.json()).missionId
 s = await until('odyssey-vr', (x) => x.tasks.some((t) => t.missionId === mid2 && t.status === 'approval'), 'red step in approval')
 const red = s.tasks.find((t) => t.missionId === mid2 && t.status === 'approval'); assert.equal(red.risk, 'red')
-assert.equal((await post({ action: 'approve', officeId: 'odyssey-vr', taskId: red.id }, 'member')).status, 403); ok('a member cannot approve red work')
+assert.equal((await post({ action: 'approve', officeId: 'odyssey-vr', taskId: red.id }, 'member')).status, 403); assert.equal((await get('odyssey-vr', 'member')).status, 403); ok('a team member who is not the owner is refused (403)')
 assert.equal((await post({ action: 'cancel', officeId: 'odyssey-vr', missionId: mid2 }, 'admin')).status, 200); ok('mission stopped')
 assert.equal((await post({ action: 'approve', officeId: 'odyssey-vr', taskId: red.id })).status, 409); ok('a stopped mission cannot be approved')
 

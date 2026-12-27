@@ -33,6 +33,7 @@ function draftLater(s: Store, jobs: DraftJob[]) {
 export async function GET(req: NextRequest) {
   const who = await verifySession(req.cookies.get(ADMIN_COOKIE)?.value)
   if (!who) return fail('unauthorized', 401)
+  if (who.role !== 'admin') return fail('The agent office is for the owner only.', 403)
   const officeId = req.nextUrl.searchParams.get('office') ?? ''
   if (!officeById(officeId)) return fail('Unknown office.', 400)
   try {
@@ -45,6 +46,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const who = await verifySession(req.cookies.get(ADMIN_COOKIE)?.value)
   if (!who) return fail('unauthorized', 401)
+  if (who.role !== 'admin') return fail('The agent office is for the owner only.', 403)
   const b = await req.json().catch(() => null)
   if (!b || typeof b !== 'object') return fail('Bad request.', 400)
   const by = { email: who.email, role: who.role }

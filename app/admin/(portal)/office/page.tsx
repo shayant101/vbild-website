@@ -1,3 +1,6 @@
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { ADMIN_COOKIE, verifySession } from '@/lib/auth'
 import { OFFICES, officeById, staffOf } from '@/lib/office/roster'
 import { teamDbConfigured } from '@/lib/team/db'
 import { processMemoryStore } from '@/lib/office/store'
@@ -12,6 +15,9 @@ export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Agent office · Vbild Team' }
 
 export default async function OfficePage({ searchParams }: { searchParams: Promise<{ office?: string }> }) {
+  // Owner only: other team members are sent back to the portal home.
+  const who = await verifySession((await cookies()).get(ADMIN_COOKIE)?.value)
+  if (who?.role !== 'admin') redirect('/admin')
   const { office: wanted } = await searchParams
   const office = officeById(wanted ?? '') ?? OFFICES[0]
   const store = teamDbConfigured() ? pgStore() : processMemoryStore()
