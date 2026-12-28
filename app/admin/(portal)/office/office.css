@@ -26,11 +26,12 @@
     linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px) 0 0 / 44px 44px,
     linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px) 0 0 / 44px 44px,
     radial-gradient(900px 420px at 50% 0%, color-mix(in srgb, var(--oc) 13%, transparent), transparent 70%), #0a0a17; }
-.of-wall { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0.8rem; align-items: stretch; margin: 0 -0.9rem 1rem; padding: 0.8rem 0.9rem; background: linear-gradient(180deg, #15152b, #101022); border-bottom: 3px solid color-mix(in srgb, var(--oc) 40%, #1c1c36); }
+.of-wall { display: grid; grid-template-columns: minmax(0, 230px) minmax(0, 1fr) auto auto; gap: 0.8rem; align-items: stretch; margin: 0 -0.9rem 1rem; padding: 0.8rem 0.9rem; background: linear-gradient(180deg, #15152b, #101022); border-bottom: 3px solid color-mix(in srgb, var(--oc) 40%, #1c1c36); }
 .of-plaque { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.8rem; border-radius: 10px; background: color-mix(in srgb, var(--oc) 16%, #0d0d1a); border: 1px solid color-mix(in srgb, var(--oc) 45%, transparent); }
 .of-plaque span { font-size: 1.4rem; }
 .of-plaque b { display: block; font-family: var(--font-space), sans-serif; font-size: 1rem; letter-spacing: -0.02em; white-space: nowrap; }
-.of-plaque small { display: block; font-size: 0.7rem; color: var(--a-muted); white-space: nowrap; }
+.of-plaque small { display: block; font-size: 0.7rem; color: var(--a-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.of-plaque { min-width: 0; } .of-plaque div { min-width: 0; } .of-plaque b { overflow: hidden; text-overflow: ellipsis; }
 .of-board { background: #f1f5f9; color: #0f172a; border-radius: 8px; padding: 0.5rem 0.7rem; border: 3px solid #cbd5e1; min-width: 0; box-shadow: 0 6px 16px rgba(0,0,0,0.35); }
 .of-root .of-board h3 { margin: 0 0 0.3rem; color: #64748b; font-size: 0.6rem; }
 .of-board p { font-size: 0.78rem; color: #475569; }
