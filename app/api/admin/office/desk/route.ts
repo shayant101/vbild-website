@@ -5,6 +5,7 @@ import { teamDbConfigured } from '@/lib/team/db'
 import { processMemoryStore } from '@/lib/office/store'
 import { pgStore } from '@/lib/office/store-pg'
 import { deskStore } from '@/lib/office/desk-store'
+import { withOfficeDb } from '@/lib/office/db'
 import { dismiss, hashKey, linkSender, receive, route, saveContact } from '@/lib/office/frontdesk'
 import { draftingConfigured } from '@/lib/office/draft'
 
@@ -28,7 +29,7 @@ async function view() {
 
 export async function GET(req: NextRequest) {
   const a = await owner(req); if (a.res) return a.res
-  try { return NextResponse.json(await view(), { headers: { 'cache-control': 'no-store' } }) }
+  try { return await withOfficeDb(async () => NextResponse.json(await view(), { headers: { 'cache-control': 'no-store' } })) }
   catch (e) { console.error('[office] desk read failed', e instanceof Error ? e.message : e); return fail('The front desk could not be loaded.', 500) }
 }
 
@@ -36,8 +37,10 @@ export async function POST(req: NextRequest) {
   const a = await owner(req); if (a.res) return a.res
   const b = await req.json().catch(() => null)
   if (!b || typeof b !== 'object') return fail('Bad request.', 400)
-  const d = deskStore(); const now = Date.now(); const by = a.who!.email
+  const now = Date.now(); const by = a.who!.email
   try {
+    return await withOfficeDb(async () => {
+    const d = deskStore()
     let extra: Record<string, unknown> = {}
     let r: { ok: true } | { ok: false; error: string; status: number }
     switch (b.action) {
@@ -61,5 +64,6 @@ export async function POST(req: NextRequest) {
     }
     if (!r.ok) return fail(r.error, r.status)
     return NextResponse.json({ ok: true, ...extra, desk: await view() })
+    })
   } catch (e) { console.error('[office] desk write failed', e instanceof Error ? e.message : e); return fail('That did not go through. Try again in a moment.', 500) }
 }

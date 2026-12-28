@@ -5,6 +5,7 @@ import { OFFICES, officeById, staffOf } from '@/lib/office/roster'
 import { teamDbConfigured } from '@/lib/team/db'
 import { processMemoryStore } from '@/lib/office/store'
 import { pgStore } from '@/lib/office/store-pg'
+import { withOfficeDb } from '@/lib/office/db'
 import { snapshot, type Snapshot } from '@/lib/office/service'
 import { draftingConfigured } from '@/lib/office/draft'
 import { loadSignals } from '@/lib/office/signals'
@@ -21,13 +22,12 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
   if (who?.role !== 'admin') redirect('/admin')
   const { office: wanted } = await searchParams
   const office = officeById(wanted ?? '') ?? OFFICES[0]
-  const store = teamDbConfigured() ? pgStore() : processMemoryStore()
   const mode = draftingConfigured() ? 'drafting' : 'rehearsal'
   const now = Date.now()
   let initial: Snapshot | null = null
   let loadError = ''
   try {
-    initial = await snapshot(store, office.id, mode, now)
+    initial = await withOfficeDb(() => snapshot(teamDbConfigured() ? pgStore() : processMemoryStore(), office.id, mode, now))
   } catch (e) {
     console.error('[office] page load failed', e instanceof Error ? e.message : e)
     loadError = 'The office database could not be reached. The floor is shown empty; nothing was lost.'
