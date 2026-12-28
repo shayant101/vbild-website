@@ -252,15 +252,6 @@ test('front desk: auto-routing off holds everything; bad input and floods are re
   assert.equal((await receive(d, s, { channel: 'sms', from: '+19495559999', body: 'one more', keyId: 'ky_flood' }, opt) as { status: number }).status, 429)
 })
 
-import { officeUrl } from '../lib/office/db'
-test('office database address: pooled sessions are swapped for pooled transactions, nothing else is touched', () => {
-  assert.equal(new URL(officeUrl('postgres://u:p@aws-0-us-west-1.pooler.supabase.com:5432/postgres')).port, '6543')
-  assert.equal(new URL(officeUrl('postgres://u:p@aws-0-us-west-1.pooler.supabase.com:6543/postgres')).port, '6543')
-  assert.equal(new URL(officeUrl('postgres://u:p@127.0.0.1:5544/postgres')).port, '5544')
-  assert.equal(new URL(officeUrl('postgres://u:p@db.abc.supabase.co:5432/postgres')).port, '5432')
-  assert.equal(officeUrl('not a url'), 'not a url')
-})
-
 test('restaurant opening: eight specialists, one plan, and the owner decides at the end', async () => {
   const s = memoryStore(); const t0 = 1_800_000_000_000
   assert.ok((await createMission(s, { officeId: 'restaurant-launch', goal: 'Plan our opening from signed lease to first day', by: admin, mode: 'rehearsal', now: t0, newId })).ok)

@@ -43,7 +43,7 @@ Vbild HQ, Odyssey VR, Podi Dosa, BimmerPlug (online BMW-parts store) and Restaur
 
 ## Database connections
 
-The office polls, so it uses its own client (`lib/office/db.ts`): one connection, through the pooler in transaction mode (port 6543). The rest of the portal uses session mode (port 5432), which allows only 15 clients; when the office shared it, polling exhausted the pool and other portal pages failed (Dec 27).
+The office polls, so it uses its own client (`lib/office/db.ts`): one connection, released two seconds after the last query, on the same session-mode pooler as the rest of the portal (15 sessions in all). Two things went wrong on Dec 27: sharing the portal's client exhausted the 15 sessions, and the first fix (the pooler's transaction mode, port 6543) made every office request hang, because queries with typed parameters stall there with this driver. Do not switch modes again without loading the signed-in page on the live site.
 
 ## Tiers
 
