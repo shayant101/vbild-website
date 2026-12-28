@@ -253,3 +253,7 @@
 @keyframes of-up { from { transform: translateY(40px); opacity: 0; } }
 @media (display-mode: standalone) { .of-root { padding-top: env(safe-area-inset-top); } }
 @media (min-width: 761px) { .of-install { display: none; } }
+/* The wall: give the mission board the room; the window is decoration and goes first. */
+.of-wall { grid-template-columns: minmax(0, 210px) minmax(170px, 1fr) auto auto; }
+@media (max-width: 1500px) { .of-window { display: none; } .of-wall { grid-template-columns: minmax(0, 210px) minmax(170px, 1fr) auto; } }
+@media (max-width: 760px) { .of-wall { grid-template-columns: minmax(0, 1fr) auto; } }
