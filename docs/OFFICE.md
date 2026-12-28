@@ -43,7 +43,14 @@ Vbild HQ, Odyssey VR, Podi Dosa, BimmerPlug (online BMW-parts store) and Restaur
 
 ## Database connections
 
-The office polls, so it uses its own client (`lib/office/db.ts`): one connection, released two seconds after the last query, on the same session-mode pooler as the rest of the portal (15 sessions in all). Two things went wrong on Dec 27: sharing the portal's client exhausted the 15 sessions, and the first fix (the pooler's transaction mode, port 6543) made every office request hang, because queries with typed parameters stall there with this driver. Do not switch modes again without loading the signed-in page on the live site.
+The portal's database pooler (session mode) allows **15 sessions in total**. On serverless hosting an idle function is frozen and cannot close its connections, so every function instance keeps what it opened until it is destroyed.
+
+- The office opens **one connection per request and closes it before responding** (`lib/office/db.ts`, `withOfficeDb`). It leaves nothing behind, so polling cannot use up sessions.
+- The rest of the portal (`lib/team/db.ts`, `lib/scan/db.ts`) keeps one connection per function instance (was three each until Dec 28).
+- Do not use the pooler's transaction mode (port 6543) for the office: requests stalled there (Dec 27).
+- If "max clients reached in session mode" appears again, the portal pages are the cause, not the office. Options: raise the pool size in the database settings, or give the portal the same open-use-close pattern.
+
+History: Dec 27, the office shared the portal's client and exhausted the pool (Leads page down). Dec 27 fix (transaction mode) made the office hang. Dec 28, session mode with a long-lived office client exhausted the pool again right after a deploy. Dec 28 final: per-request connections.
 
 ## Tiers
 

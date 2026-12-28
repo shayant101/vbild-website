@@ -2,8 +2,10 @@ import postgres from 'postgres'
 import { createHash, randomBytes } from 'crypto'
 
 const URL = process.env.SCAN_DATABASE_URL
+// One connection per function instance: the pooler allows 15 sessions for the whole portal, and an
+// idle (frozen) function keeps whatever it has open. See docs/OFFICE.md, "Database connections".
 let sql: ReturnType<typeof postgres> | null = null
-export function db() { if (!URL) throw new Error('SCAN_DATABASE_URL not set'); if (!sql) sql = postgres(URL, { max: 3, idle_timeout: 20, prepare: false, ssl: 'require' }); return sql }
+export function db() { if (!URL) throw new Error('SCAN_DATABASE_URL not set'); if (!sql) sql = postgres(URL, { max: 1, idle_timeout: 5, prepare: false, ssl: 'require' }); return sql }
 export const teamDbConfigured = () => Boolean(URL)
 
 export const newId = (p: string) => `${p}_${randomBytes(9).toString('base64url')}`

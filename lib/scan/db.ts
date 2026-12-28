@@ -7,7 +7,7 @@ import type { Scan } from './types'
  */
 const URL = process.env.SCAN_DATABASE_URL
 let sql: ReturnType<typeof postgres> | null = null
-function db() { if (!URL) return null; if (!sql) sql = postgres(URL, { max: 3, idle_timeout: 20, prepare: false, ssl: 'require' }); return sql }
+function db() { if (!URL) return null; if (!sql) sql = postgres(URL, { max: 1, idle_timeout: 5, prepare: false, ssl: 'require' }); return sql }
 
 const mem = new Map<string, Scan>()
 const memLeads: Lead[] = []
